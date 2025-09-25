@@ -1,14 +1,37 @@
+
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useWeb3Modal } from '@web3modal/wagmi/react';
 import { useAccount, useDisconnect, useBalance } from 'wagmi';
-import { useFirestore, useDoc, useUser } from '@/firebase';
-import { doc, serverTimestamp } from 'firebase/firestore';
-import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import {
+  useFirestore,
+  useDoc,
+  useUser,
+  useCollection,
+} from '@/firebase';
+import {
+  doc,
+  serverTimestamp,
+  collection,
+  addDoc,
+  Timestamp,
+  query,
+  where,
+  limit,
+  orderBy,
+} from 'firebase/firestore';
+import { setDocumentNonBlocking, addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
 import { useAuth } from '@/firebase/provider';
 import { useMemoizedFirebase } from '@/hooks/use-memoized-firebase';
+
+interface GmPost {
+  id: string;
+  walletAddress: string;
+  content: string;
+  createdAt: Timestamp;
+}
 
 export function useWallet() {
   const { open } = useWeb3Modal();
@@ -19,11 +42,34 @@ export function useWallet() {
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
 
+  const [isGmLoading, setIsGmLoading] = useState(false);
+
   const userRef = useMemoizedFirebase(
     () => (user && address ? doc(firestore, 'users', address) : null),
     [firestore, user, address]
   );
   const { data: userDoc } = useDoc(userRef);
+
+  const gmPostsRef = useMemoizedFirebase(
+    () =>
+      user && address ? collection(firestore, 'users', address, 'gm_posts') : null,
+    [firestore, user, address]
+  );
+
+  const lastGmPostQuery = useMemoizedFirebase(
+    () =>
+      gmPostsRef
+        ? query(gmPostsRef, orderBy('createdAt', 'desc'), limit(1))
+        : null,
+    [gmPostsRef]
+  );
+
+  const { data: lastGmPost } = useCollection<GmPost>(lastGmPostQuery);
+
+  const hasPostedToday =
+    lastGmPost?.[0]?.createdAt &&
+    new Date().getTime() - lastGmPost[0].createdAt.toDate().getTime() <
+      24 * 60 * 60 * 1000;
 
   useEffect(() => {
     if (isConnected && address && !user && !isUserLoading) {
@@ -33,14 +79,42 @@ export function useWallet() {
 
   useEffect(() => {
     if (user && address && userDoc === null) {
-      setDocumentNonBlocking(doc(firestore, 'users', address), {
-        walletAddress: address,
-        createdAt: serverTimestamp(),
-      }, { merge: true });
+      setDocumentNonBlocking(
+        doc(firestore, 'users', address),
+        {
+          walletAddress: address,
+          createdAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
     }
   }, [user, address, userDoc, firestore]);
 
-  const truncatedAddress = address ? `${address.slice(0, 6)}...${address.slice(-4)}` : undefined;
+  const postGm = useCallback(async () => {
+    if (!user || !address || !gmPostsRef) {
+      throw new Error('User not connected or authenticated');
+    }
+    if (hasPostedToday) {
+      throw new Error('You have already posted GM today.');
+    }
+    setIsGmLoading(true);
+    try {
+      await addDoc(gmPostsRef, {
+        walletAddress: address,
+        content: 'GM',
+        createdAt: serverTimestamp(),
+      });
+    } catch (error) {
+      console.error('Error posting GM:', error);
+      throw error;
+    } finally {
+      setIsGmLoading(false);
+    }
+  }, [user, address, gmPostsRef, hasPostedToday]);
+
+  const truncatedAddress = address
+    ? `${address.slice(0, 6)}...${address.slice(-4)}`
+    : undefined;
 
   return {
     open,
@@ -50,5 +124,8 @@ export function useWallet() {
     disconnect,
     truncatedAddress,
     balance,
+    postGm,
+    hasPostedToday,
+    isGmLoading,
   };
 }

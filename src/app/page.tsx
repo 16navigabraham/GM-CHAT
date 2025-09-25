@@ -1,7 +1,15 @@
+
+'use client';
+
 import { ConnectWalletButton } from '@/components/ConnectWalletButton';
 import { APP_DESCRIPTION } from '@/lib/constants';
+import { useWallet } from '@/hooks/use-wallet';
+import { GmForm } from '@/components/GmForm';
+import { GmFeed } from '@/components/GmFeed';
 
 export default function Home() {
+  const { isConnected } = useWallet();
+
   return (
     <div className="container relative flex min-h-[calc(100vh-10rem)] flex-col items-center justify-center py-10 text-center">
       <div className="mx-auto max-w-3xl">
@@ -13,7 +21,14 @@ export default function Home() {
         </p>
       </div>
       <div className="mt-8">
-        <ConnectWalletButton />
+        {isConnected ? (
+          <div className="flex flex-col gap-8 w-full max-w-md">
+            <GmForm />
+            <GmFeed />
+          </div>
+        ) : (
+          <ConnectWalletButton />
+        )}
       </div>
       <div
         className="absolute inset-0 -z-10 h-full w-full bg-background 
