@@ -1,0 +1,160 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the Web3 Wallet Connector application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "walletAddress": {
+          "type": "string",
+          "description": "The user's wallet address."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "walletAddress",
+        "createdAt"
+      ]
+    },
+    "GmPost": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "GmPost",
+      "type": "object",
+      "description": "Represents a 'Good Morning' post in the application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the GmPost entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N GmPost)"
+        },
+        "content": {
+          "type": "string",
+          "description": "The content of the 'Good Morning' post."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the 'Good Morning' post was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "content",
+        "createdAt"
+      ]
+    },
+    "Streak": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Streak",
+      "type": "object",
+      "description": "Represents a user's streak for posting 'Good Morning' messages.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Streak entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:1 Streak)"
+        },
+        "currentStreak": {
+          "type": "number",
+          "description": "The user's current streak count."
+        },
+        "longestStreak": {
+          "type": "number",
+          "description": "The user's longest streak count."
+        },
+        "lastPostDate": {
+          "type": "string",
+          "description": "The date of the user's last 'Good Morning' post.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "currentStreak",
+        "longestStreak",
+        "lastPostDate"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles.  Uses path-based ownership; only the user can read/write their own profile.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/gm_posts/{gmPostId}",
+        "definition": {
+          "entityName": "GmPost",
+          "schema": {
+            "$ref": "#/backend/entities/GmPost"
+          },
+          "description": "Stores 'Good Morning' posts for each user. Uses path-based ownership; only the user can read/write their own posts.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "gmPostId",
+              "description": "The unique identifier of the Good Morning post."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/streak",
+        "definition": {
+          "entityName": "Streak",
+          "schema": {
+            "$ref": "#/backend/entities/Streak"
+          },
+          "description": "Stores streak information for each user. Uses path-based ownership; only the user can read/write their own streak.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to be secure, scalable, and easily debuggable, following the core design principles and strategy mandates. It explicitly addresses authorization independence and supports the required QAPs. Each collection is designed with a homogeneous security posture, ensuring that all documents within a collection share the same security requirements.  Path-based ownership is used for user-owned data (GmPosts and Streaks), ensuring simple and efficient ownership-based security rules.\n\nAuthorization Independence: Achieved by avoiding hierarchical authorization dependencies (`get()`). Security rules rely solely on `request.auth.uid` and data within each document, eliminating the need to fetch parent document data.  For example, access to a GmPost is determined only by the GmPost's `userId` and the request's authentication UID, and similarly a Streak is only determined by the Streak's `userId` and the request's authentication UID. All ownership data is contained directly within the documents.\n\nQAPs Support: Achieved through structural segregation and standardized access modeling. Private data is stored using path-based ownership, and all the collections have very simple read/write rules."
+  }
+}
