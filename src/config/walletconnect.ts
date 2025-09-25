@@ -3,10 +3,14 @@ import { defaultWagmiConfig } from '@web3modal/wagmi/react/config';
 
 import { wagmiChains, metadata } from '@/lib/constants';
 
-const projectId = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID;
+// 1. Get projectId from https://cloud.walletconnect.com
+const projectId =
+  process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID || 'YOUR_PROJECT_ID';
 
-if (!projectId) {
-  throw new Error('NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID is not set');
+if (!projectId || projectId === 'YOUR_PROJECT_ID') {
+  console.warn(
+    'You need to provide a NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID env variable'
+  );
 }
 
 export const wagmiConfig = defaultWagmiConfig({
