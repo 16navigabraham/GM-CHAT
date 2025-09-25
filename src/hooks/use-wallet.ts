@@ -20,8 +20,8 @@ export function useWallet() {
   const { user, isUserLoading } = useUser();
 
   const userRef = useMemoizedFirebase(
-    () => (address ? doc(firestore, 'users', address) : null),
-    [firestore, address]
+    () => (user && address ? doc(firestore, 'users', address) : null),
+    [firestore, user, address]
   );
   const { data: userDoc } = useDoc(userRef);
 
