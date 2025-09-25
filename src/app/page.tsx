@@ -6,6 +6,7 @@ import { APP_DESCRIPTION } from '@/lib/constants';
 import { useWallet } from '@/hooks/use-wallet';
 import { GmForm } from '@/components/GmForm';
 import { GmFeed } from '@/components/GmFeed';
+import { MyGmHistory } from '@/components/MyGmHistory';
 
 export default function Home() {
   const { isConnected } = useWallet();
@@ -24,6 +25,7 @@ export default function Home() {
         {isConnected ? (
           <div className="flex flex-col gap-8 w-full max-w-md">
             <GmForm />
+            <MyGmHistory />
             <GmFeed />
           </div>
         ) : (
