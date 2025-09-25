@@ -1,7 +1,7 @@
 import { createWeb3Modal } from '@web3modal/wagmi/react';
 import { defaultWagmiConfig } from '@web3modal/wagmi/react/config';
 import { http } from 'wagmi';
-import { alchemy } from 'wagmi/chains';
+import { base } from 'wagmi/chains';
 
 import { wagmiChains, metadata } from '@/lib/constants';
 
@@ -30,11 +30,11 @@ export const wagmiConfig = defaultWagmiConfig({
   metadata,
   ssr: true,
   transports: {
-    [alchemy.id]: http(`https://base-mainnet.g.alchemy.com/v2/${alchemyApiKey}`),
+    [base.id]: http(`https://base-mainnet.g.alchemy.com/v2/${alchemyApiKey}`),
   },
 });
 
-createWebModal({
+createWeb3Modal({
   wagmiConfig,
   projectId,
   metadata,
