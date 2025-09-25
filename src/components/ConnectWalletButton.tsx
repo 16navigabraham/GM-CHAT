@@ -1,24 +1,20 @@
 'use client';
 
-import { useWeb3Modal } from '@web3modal/wagmi/react';
-import { useAccount, useDisconnect } from 'wagmi';
-import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { ChevronDown, LogOut } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { useWallet } from '@/hooks/use-wallet';
+import { ChevronDown, LogOut } from 'lucide-react';
 
 export function ConnectWalletButton() {
-  const { open } = useWeb3Modal();
-  const { address, isConnected, chain } = useAccount();
-  const { disconnect } = useDisconnect();
+  const { open, isConnected, disconnect, truncatedAddress, chain } = useWallet();
 
-  if (isConnected && address) {
-    const truncatedAddress = `${address.slice(0, 6)}...${address.slice(-4)}`;
+  if (isConnected && truncatedAddress) {
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
