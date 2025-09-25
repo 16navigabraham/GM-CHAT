@@ -7,19 +7,19 @@ import { wagmiChains, metadata } from '@/lib/constants';
 
 // 1. Get projectId from https://cloud.walletconnect.com
 const projectId =
-  process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID || 'YOUR_PROJECT_ID';
+  process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID;
 
-if (!projectId || projectId === 'YOUR_PROJECT_ID') {
-  console.warn(
+if (!projectId) {
+  throw new Error(
     'You need to provide a NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID env variable'
   );
 }
 
 // 2. Get Alchemy API key from https://www.alchemy.com/
-const alchemyApiKey = process.env.NEXT_PUBLIC_ALCHEMY_API_KEY || 'YOUR_ALCHEMY_API_KEY';
+const alchemyApiKey = process.env.NEXT_PUBLIC_ALCHEMY_API_KEY;
 
-if (!alchemyApiKey || alchemyApiKey === 'YOUR_ALCHEMY_API_KEY') {
-  console.warn(
+if (!alchemyApiKey) {
+  throw new Error(
     'You need to provide a NEXT_PUBLIC_ALCHEMY_API_KEY env variable'
   );
 }
