@@ -18,7 +18,7 @@ export function useMyStreak() {
 
   const streakRef = useMemoFirebase(
     () =>
-      user
+      firestore && user
         ? doc(firestore, 'users', user.uid, 'streaks', 'current')
         : null,
     [firestore, user]

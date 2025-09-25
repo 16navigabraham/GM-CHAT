@@ -47,14 +47,14 @@ export function useWallet() {
   const [isGmLoading, setIsGmLoading] = useState(false);
 
   const userRef = useMemoizedFirebase(
-    () => (user ? doc(firestore, 'users', user.uid) : null),
+    () => (firestore && user ? doc(firestore, 'users', user.uid) : null),
     [firestore, user]
   );
   const { data: userDoc } = useDoc(userRef);
 
   const gmPostsRef = useMemoizedFirebase(
     () =>
-      user ? collection(firestore, 'users', user.uid, 'gm_posts') : null,
+      firestore && user ? collection(firestore, 'users', user.uid, 'gm_posts') : null,
     [firestore, user]
   );
 
@@ -74,13 +74,13 @@ export function useWallet() {
       24 * 60 * 60 * 1000;
 
   useEffect(() => {
-    if (isConnected && address && !user && !isUserLoading) {
+    if (auth && isConnected && address && !user && !isUserLoading) {
       initiateAnonymousSignIn(auth);
     }
   }, [isConnected, address, user, isUserLoading, auth]);
 
   useEffect(() => {
-    if (user && address && !userDoc) {
+    if (firestore && user && address && !userDoc) {
       setDocumentNonBlocking(
         doc(firestore, 'users', user.uid),
         {
@@ -93,7 +93,7 @@ export function useWallet() {
   }, [user, address, userDoc, firestore]);
 
   const postGm = useCallback(async () => {
-    if (!user || !address || !gmPostsRef) {
+    if (!firestore || !user || !address || !gmPostsRef) {
       throw new Error('User not connected or authenticated');
     }
     if (hasPostedToday) {

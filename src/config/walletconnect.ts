@@ -7,22 +7,24 @@ import { wagmiChains, metadata } from '@/lib/constants';
 
 // 1. Get projectId from https://cloud.walletconnect.com
 const projectId =
-  process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID;
+  process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID || '12345678901234567890123456789012';
 
-if (!projectId) {
-  throw new Error(
-    'You need to provide a NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID env variable'
+if (projectId === '12345678901234567890123456789012') {
+  console.warn(
+    'Warning: NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID is not set. Using a placeholder. WalletConnect will not work.'
   );
 }
+
 
 // 2. Get Alchemy API key from https://www.alchemy.com/
-const alchemyApiKey = process.env.NEXT_PUBLIC_ALCHEMY_API_KEY;
+const alchemyApiKey = process.env.NEXT_PUBLIC_ALCHEMY_API_KEY || 'default-key';
 
-if (!alchemyApiKey) {
-  throw new Error(
-    'You need to provide a NEXT_PUBLIC_ALCHEMY_API_KEY env variable'
+if (alchemyApiKey === 'default-key') {
+  console.warn(
+    'Warning: NEXT_PUBLIC_ALCHEMY_API_KEY is not set. Using a placeholder. Blockchain data fetching might be affected.'
   );
 }
+
 
 export const wagmiConfig = defaultWagmiConfig({
   chains: wagmiChains,

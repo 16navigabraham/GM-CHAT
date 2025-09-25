@@ -18,7 +18,7 @@ export function useMyGmPosts(walletAddress: string | undefined, postLimit = 5) {
 
   const myPostsQuery = useMemoFirebase(
     () =>
-      user && walletAddress
+      firestore && user && walletAddress
         ? query(
             collection(firestore, 'users', user.uid, 'gm_posts'),
             orderBy('createdAt', 'desc'),

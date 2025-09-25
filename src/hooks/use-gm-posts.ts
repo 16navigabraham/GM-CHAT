@@ -17,11 +17,13 @@ export function useGmPosts(postLimit = 20) {
 
   const postsQuery = useMemoFirebase(
     () =>
-      query(
-        collectionGroup(firestore, 'gm_posts'),
-        orderBy('createdAt', 'desc'),
-        limit(postLimit)
-      ),
+      firestore
+        ? query(
+            collectionGroup(firestore, 'gm_posts'),
+            orderBy('createdAt', 'desc'),
+            limit(postLimit)
+          )
+        : null,
     [firestore, postLimit]
   );
 

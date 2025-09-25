@@ -18,7 +18,7 @@ export function useMyGmCalendarPosts(walletAddress: string | undefined) {
 
   const myPostsQuery = useMemoFirebase(
     () =>
-      user && walletAddress
+      firestore && user && walletAddress
         ? query(
             collection(firestore, 'users', user.uid, 'gm_posts'),
             orderBy('createdAt', 'desc')
