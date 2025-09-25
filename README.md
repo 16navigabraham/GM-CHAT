@@ -1,6 +1,6 @@
-# Web3 Wallet Connector
+# GM-CHAT
 
-This is a Next.js application that allows users to connect their Web3 wallets using WalletConnect.
+This is a Next.js application that allows users to connect their Web3 wallets using WalletConnect and say "GM".
 
 ## Getting Started
 

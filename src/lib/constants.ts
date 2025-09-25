@@ -1,8 +1,7 @@
 import { mainnet, sepolia, base } from 'viem/chains';
 
-export const APP_NAME = 'Web3 Wallet Connector';
-export const APP_DESCRIPTION =
-  'Integrate the WalletConnect SDK to enable users to connect their wallets to the application.';
+export const APP_NAME = 'GM-CHAT';
+export const APP_DESCRIPTION = 'Say GM to the world, build your streak, and connect with the community.';
 
 export const wagmiChains = [mainnet, sepolia, base] as const;
 

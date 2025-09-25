@@ -2,7 +2,7 @@
 'use client';
 
 import { ConnectWalletButton } from '@/components/ConnectWalletButton';
-import { APP_DESCRIPTION } from '@/lib/constants';
+import { APP_DESCRIPTION, APP_NAME } from '@/lib/constants';
 import { useWallet } from '@/hooks/use-wallet';
 import { GmForm } from '@/components/GmForm';
 import { GmFeed } from '@/components/GmFeed';
@@ -15,7 +15,7 @@ export default function Home() {
     <div className="container relative flex min-h-[calc(100vh-10rem)] flex-col items-center justify-center py-10 text-center">
       <div className="mx-auto max-w-3xl">
         <h1 className="font-headline text-4xl font-bold tracking-tighter sm:text-5xl md:text-6xl lg:text-7xl/none">
-          Web3 Wallet Connector
+          {APP_NAME}
         </h1>
         <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl mt-6">
           {APP_DESCRIPTION}

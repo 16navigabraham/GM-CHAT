@@ -3,7 +3,7 @@
     "User": {
       "title": "User",
       "type": "object",
-      "description": "Represents a user of the Web3 Wallet Connector application.",
+      "description": "Represents a user of the GM-CHAT application.",
       "properties": {
         "walletAddress": {
           "type": "string",
