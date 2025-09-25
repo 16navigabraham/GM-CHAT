@@ -20,7 +20,7 @@ export function useMyGmPosts(walletAddress: string | undefined, postLimit = 5) {
     () =>
       user && walletAddress
         ? query(
-            collection(firestore, 'users', walletAddress, 'gm_posts'),
+            collection(firestore, 'users', user.uid, 'gm_posts'),
             orderBy('createdAt', 'desc'),
             limit(postLimit)
           )

@@ -20,7 +20,7 @@ export function useMyGmCalendarPosts(walletAddress: string | undefined) {
     () =>
       user && walletAddress
         ? query(
-            collection(firestore, 'users', walletAddress, 'gm_posts'),
+            collection(firestore, 'users', user.uid, 'gm_posts'),
             orderBy('createdAt', 'desc')
           )
         : null,

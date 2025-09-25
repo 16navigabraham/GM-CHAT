@@ -47,15 +47,15 @@ export function useWallet() {
   const [isGmLoading, setIsGmLoading] = useState(false);
 
   const userRef = useMemoizedFirebase(
-    () => (user && address ? doc(firestore, 'users', address) : null),
-    [firestore, user, address]
+    () => (user ? doc(firestore, 'users', user.uid) : null),
+    [firestore, user]
   );
   const { data: userDoc } = useDoc(userRef);
 
   const gmPostsRef = useMemoizedFirebase(
     () =>
-      user && address ? collection(firestore, 'users', address, 'gm_posts') : null,
-    [firestore, user, address]
+      user ? collection(firestore, 'users', user.uid, 'gm_posts') : null,
+    [firestore, user]
   );
 
   const lastGmPostQuery = useMemoizedFirebase(
@@ -80,9 +80,9 @@ export function useWallet() {
   }, [isConnected, address, user, isUserLoading, auth]);
 
   useEffect(() => {
-    if (user && address && userDoc === null) {
+    if (user && address && !userDoc) {
       setDocumentNonBlocking(
-        doc(firestore, 'users', address),
+        doc(firestore, 'users', user.uid),
         {
           walletAddress: address,
           createdAt: serverTimestamp(),
@@ -102,7 +102,7 @@ export function useWallet() {
     setIsGmLoading(true);
     try {
       const newPostRef = doc(gmPostsRef);
-      const streakRef = doc(firestore, 'users', address, 'streaks', 'current');
+      const streakRef = doc(firestore, 'users', user.uid, 'streaks', 'current');
       const now = new Date();
 
       await runTransaction(firestore, async (transaction) => {
@@ -136,7 +136,7 @@ export function useWallet() {
         });
         
         transaction.set(streakRef, {
-          userId: address,
+          userId: user.uid,
           currentStreak,
           longestStreak,
           lastPostDate: Timestamp.fromDate(now),

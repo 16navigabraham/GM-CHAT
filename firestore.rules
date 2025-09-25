@@ -2,127 +2,113 @@
  * @fileoverview Firestore Security Rules for GM-CHAT application.
  *
  * Core Philosophy:
- * This ruleset enforces a strict user-ownership model. Each user can only
- * access their own data, including their profile, GM posts, and streak information.
+ * This ruleset enforces a strict user-ownership model. Users can only read and write their own data,
+ * with no public data or shared access patterns. This approach prioritizes data privacy and security.
  *
  * Data Structure:
- * The data is organized hierarchically under the `/users/{userId}` collection.
- * - `/users/{userId}`: Stores user profile information.
- * - `/users/{userId}/gm_posts/{gmPostId}`: Stores 'Good Morning' posts for each user.
- * - `/users/{userId}/streaks/{streakId}`: Stores streak information for each user.
+ * All data is nested under /users/{userId}, creating a clear ownership hierarchy.
+ * - /users/{userId}: User profile information.
+ * - /users/{userId}/gm_posts/{gmPostId}: 'Good Morning' posts by the user.
+ * - /users/{userId}/streaks/{streakId}: Streak information for the user.
  *
  * Key Security Decisions:
- * - Users can only list their own GM posts.
- * - Users can only read and write their own user documents, GM posts, and streaks.
+ * - User listing is disallowed.
+ * - No global admin roles are defined.
  *
  * Denormalization for Authorization:
- * The `userId` is present on all GmPost and Streak documents, which allows
- * simple `isOwner()` checks without additional reads.  The `userId` on User
- * documents must match the document ID.
+ *  The ruleset assumes that a userId field, if present in subcollection documents,
+ *  mirrors the {userId} path segment to enable proper authorization checks.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Controls access to user profile documents.
-     * @path /databases/{database}/documents/users/{userId}
-     * @allow (create) Authenticated user can create their own profile.
-     * @allow (get) Authenticated user can get their own profile.
-     * @allow (update) Authenticated user can update their own profile.
-     * @allow (delete) Authenticated user can delete their own profile.
-     * @deny (list) Listing all users is not allowed.
+     * @description Secure user profiles.
+     * @path /users/{userId}
+     * @allow (get) Authenticated user can read their own profile.
+     * @allow (create) Authenticated user can create their own profile if the userId matches their auth UID.
+     * @allow (update) Authenticated user can update their own profile if the userId matches their auth UID.
+     * @allow (delete) Authenticated user can delete their own profile if the userId matches their auth UID.
+     * @deny (get) Authenticated user cannot read another user's profile.
+     * @deny (list) No user listing allowed.
+     * @deny (create) Authenticated user cannot create a profile with a mismatched userId.
+     * @deny (update) Authenticated user cannot update another user's profile.
+     * @deny (delete) Authenticated user cannot delete another user's profile.
      * @principle Enforces document ownership for all operations.
      */
     match /users/{userId} {
-      // Helper function to check if the user is signed in
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      // Helper function to check if the user is the owner of the document
       function isOwner(userId) {
-        return request.auth.uid == userId;
+        return request.auth != null && request.auth.uid == userId;
       }
 
-      // Helper function to check if the user is the existing owner of the document
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
+      function isSignedIn() {
+          return request.auth != null;
       }
 
       allow get: if isOwner(userId);
       allow list: if false;
-      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.walletAddress is string && request.resource.data.createdAt is string;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id; //Enforce immutability of ownerId
-      allow delete: if isExistingOwner(userId);
+
+      allow create: if isSignedIn() && request.auth.uid == userId;
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
     }
 
     /**
-     * @description Controls access to 'Good Morning' post documents for each user.
-     * @path /databases/{database}/documents/users/{userId}/gm_posts/{gmPostId}
-     * @allow (create) Authenticated user can create a 'Good Morning' post under their profile.
-     * @allow (get) Authenticated user can get a 'Good Morning' post under their profile.
-     * @allow (list) Authenticated user can list 'Good Morning' posts under their profile.
-     * @allow (update) Authenticated user can update their own 'Good Morning' post.
-     * @allow (delete) Authenticated user can delete their own 'Good Morning' post.
-     * @deny (create)  If userId doesn't match request.auth.uid
+     * @description Secure 'Good Morning' posts for each user.
+     * @path /users/{userId}/gm_posts/{gmPostId}
+     * @allow (get) Authenticated user can read their own 'Good Morning' posts.
+     * @allow (create) Authenticated user can create 'Good Morning' posts under their own user ID.
+     * @allow (update) Authenticated user can update their own 'Good Morning' posts.
+     * @allow (delete) Authenticated user can delete their own 'Good Morning' posts.
+     * @deny (get) Authenticated user cannot read another user's 'Good Morning' posts.
+     * @deny (list) Authenticated user cannot list another user's 'Good Morning' posts.
+     * @deny (create) Authenticated user cannot create 'Good Morning' posts under another user's ID.
+     * @deny (update) Authenticated user cannot update another user's 'Good Morning' posts.
+     * @deny (delete) Authenticated user cannot delete another user's 'Good Morning' posts.
      * @principle Enforces document ownership for all operations.
      */
     match /users/{userId}/gm_posts/{gmPostId} {
-       // Helper function to check if the user is signed in
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      // Helper function to check if the user is the owner of the document
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      // Helper function to check if the user is the existing owner of the document
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId && request.resource.data.content is string && request.resource.data.createdAt is string;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;  //Enforce immutability of ownerId
-      allow delete: if isExistingOwner(userId);
+        function isOwner(userId) {
+            return request.auth != null && request.auth.uid == userId;
+        }
+        function isSignedIn() {
+            return request.auth != null;
+        }
+        allow get: if isOwner(userId);
+        allow list: if false;
+        allow create: if isSignedIn() && request.auth.uid == userId;
+        allow update: if isOwner(userId);
+        allow delete: if isOwner(userId);
     }
 
     /**
-     * @description Controls access to streak documents for each user.
-     * @path /databases/{database}/documents/users/{userId}/streaks/{streakId}
-     * @allow (create) Authenticated user can create a streak document under their profile.
-     * @allow (get) Authenticated user can get a streak document under their profile.
-     * @allow (list) Authenticated user can list streak documents under their profile.
-     * @allow (update) Authenticated user can update their own streak document.
-     * @allow (delete) Authenticated user can delete their own streak document.
-     * @deny (create)  If userId doesn't match request.auth.uid
+     * @description Secure streak information for each user.
+     * @path /users/{userId}/streaks/{streakId}
+     * @allow (get) Authenticated user can read their own streak information.
+     * @allow (create) Authenticated user can create their own streak information.
+     * @allow (update) Authenticated user can update their own streak information.
+     * @allow (delete) Authenticated user can delete their own streak information.
+     * @deny (get) Authenticated user cannot read another user's streak information.
+     * @deny (list) Authenticated user cannot list another user's streak information.
+     * @deny (create) Authenticated user cannot create streak information under another user's ID.
+     * @deny (update) Authenticated user cannot update another user's streak information.
+     * @deny (delete) Authenticated user can delete another user's streak information.
      * @principle Enforces document ownership for all operations.
      */
     match /users/{userId}/streaks/{streakId} {
-       // Helper function to check if the user is signed in
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      // Helper function to check if the user is the owner of the document
       function isOwner(userId) {
-        return request.auth.uid == userId;
+        return request.auth != null && request.auth.uid == userId;
       }
 
-      // Helper function to check if the user is the existing owner of the document
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
+      function isSignedIn() {
+          return request.auth != null;
       }
-
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId && request.resource.data.currentStreak is number && request.resource.data.longestStreak is number && request.resource.data.lastPostDate is string;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;  //Enforce immutability of ownerId
-      allow delete: if isExistingOwner(userId);
+        allow get: if isOwner(userId);
+        allow list: if false;
+        allow create: if isSignedIn() && request.auth.uid == userId;
+        allow update: if isOwner(userId);
+        allow delete: if isOwner(userId);
     }
   }
 }
