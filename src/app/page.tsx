@@ -8,6 +8,7 @@ import { GmForm } from '@/components/GmForm';
 import { GmFeed } from '@/components/GmFeed';
 import { MyGmHistory } from '@/components/MyGmHistory';
 import { MyStreak } from '@/components/MyStreak';
+import { MyGmCalendar } from '@/components/MyGmCalendar';
 
 export default function Home() {
   const { isConnected } = useWallet();
@@ -27,6 +28,7 @@ export default function Home() {
           <div className="flex flex-col gap-8 w-full max-w-md">
             <GmForm />
             <MyStreak />
+            <MyGmCalendar />
             <MyGmHistory />
             <GmFeed />
           </div>
