@@ -20,11 +20,13 @@ import {
   where,
   limit,
   orderBy,
+  runTransaction,
 } from 'firebase/firestore';
 import { setDocumentNonBlocking, addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
 import { useAuth } from '@/firebase/provider';
 import { useMemoizedFirebase } from '@/hooks/use-memoized-firebase';
+import { isSameDay, subDays } from 'date-fns';
 
 interface GmPost {
   id: string;
@@ -99,18 +101,55 @@ export function useWallet() {
     }
     setIsGmLoading(true);
     try {
-      await addDoc(gmPostsRef, {
-        walletAddress: address,
-        content: 'GM',
-        createdAt: serverTimestamp(),
+      const newPostRef = doc(gmPostsRef);
+      const streakRef = doc(firestore, 'users', address, 'streaks', 'current');
+      const now = new Date();
+
+      await runTransaction(firestore, async (transaction) => {
+        const streakDoc = await transaction.get(streakRef);
+        
+        let currentStreak = 1;
+        let longestStreak = 1;
+        
+        if (streakDoc.exists()) {
+          const streakData = streakDoc.data();
+          const lastPostDate = streakData.lastPostDate.toDate();
+          
+          if (isSameDay(lastPostDate, subDays(now, 1))) {
+            // Consecutive day
+            currentStreak = streakData.currentStreak + 1;
+          } else if (!isSameDay(lastPostDate, now)) {
+            // Not a consecutive day, reset streak
+            currentStreak = 1;
+          } else {
+            // Already posted today, but hasPostedToday check should prevent this
+            currentStreak = streakData.currentStreak;
+          }
+          
+          longestStreak = Math.max(streakData.longestStreak, currentStreak);
+        }
+
+        transaction.set(newPostRef, {
+          walletAddress: address,
+          content: 'GM',
+          createdAt: serverTimestamp(),
+        });
+        
+        transaction.set(streakRef, {
+          userId: address,
+          currentStreak,
+          longestStreak,
+          lastPostDate: Timestamp.fromDate(now),
+        }, { merge: true });
       });
+
     } catch (error) {
       console.error('Error posting GM:', error);
       throw error;
     } finally {
       setIsGmLoading(false);
     }
-  }, [user, address, gmPostsRef, hasPostedToday]);
+  }, [user, address, gmPostsRef, hasPostedToday, firestore]);
 
   const truncatedAddress = address
     ? `${address.slice(0, 6)}...${address.slice(-4)}`

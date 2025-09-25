@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "User": {
@@ -94,7 +95,7 @@
       },
       "description": "Stores 'Good Morning' posts for each user."
     },
-    "/users/{userId}/streak/{streakId}": {
+    "/users/{userId}/streaks/{streakId}": {
       "schema": {
         "$ref": "#/entities/Streak"
       },
